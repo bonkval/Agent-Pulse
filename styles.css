@@ -314,3 +314,8 @@ body[data-compact="true"] #usage-details, body[data-compact="true"] .usage-detai
 [aria-labelledby="session-title"] { gap: 10px; }
 .history-section { margin-top: 14px; }
 .monitor-section .section-heading > span { max-width: 58%; text-align: right; }
+.antigravity-quota { display: grid; gap: 8px; }
+.antigravity-quota:empty { display: none; }
+.antigravity-limit { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; font-size: 12px; color: var(--ink); }
+.antigravity-limit small { grid-column: 1 / -1; color: var(--muted); font-size: 10px; }
+.antigravity-limit strong { font-variant-numeric: tabular-nums; }

@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('codexPulse', {
   readAntigravity: () => ipcRenderer.invoke('antigravity:read'),
+  readAntigravityQuota: (force) => ipcRenderer.invoke('antigravity:quota', force === true),
   readUsage: () => ipcRenderer.invoke('usage:read'),
   hide: () => ipcRenderer.invoke('app:hide'),
   show: () => ipcRenderer.invoke('app:show'),
@@ -25,7 +26,7 @@ contextBridge.exposeInMainWorld('codexPulse', {
   checkForUpdates: () => ipcRenderer.invoke('app:check-updates'),
   downloadUpdate: () => ipcRenderer.invoke('app:download-update'),
   installUpdate: () => ipcRenderer.invoke('app:install-update'),
-  onRefresh: (callback) => ipcRenderer.on('usage:refresh', callback),
+  onRefresh: (callback) => ipcRenderer.on('usage:refresh', (_event, force) => callback(force === true)),
   onLiveUsage: (callback) => ipcRenderer.on('usage:live', (_event, usage) => callback(usage)),
   onSettingsOpen: (callback) => ipcRenderer.on('settings:open', callback),
   onUpdate: (callback) => ipcRenderer.on('update:state', (_event, state) => callback(state)),

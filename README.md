@@ -49,7 +49,9 @@ Agent Pulse runs as a normal Windows app. No PowerShell, terminal, Node.js, or V
 
 ## Antigravity activity
 
-The dashboard shows unique Antigravity conversations updated today and over the last seven calendar days, plus the most recent activity timestamp. It automatically checks the local Antigravity desktop, IDE, and CLI data directories under `%USERPROFILE%\.gemini`. It uses conversation summary timestamps when available and file modification times for legacy stores. Antigravity plan quotas are available in Antigravity's Models settings.
+The dashboard shows Antigravity subscription quotas by model group and window, with the remaining allowance and reset time. It uses the signed-in [Antigravity CLI](https://antigravity.google/docs/cli/commands/usage/) (v1.5.22 or later). Manual refresh requests a new quota snapshot. Automatic refreshes reuse a snapshot for up to one minute. In taskbar mode, Antigravity shows the lowest reported remaining percentage alongside Codex usage. Hover over the strip to see which Antigravity limit it represents.
+
+The dashboard also shows unique Antigravity conversations updated today and over the last seven calendar days, plus the most recent activity timestamp. It checks the local Antigravity desktop, IDE, and CLI data directories under `%USERPROFILE%\.gemini`, using conversation summary timestamps when available and file modification times for legacy stores.
 
 To try Antigravity tracking from this checkout, run `npm ci` and `npm start`.
 

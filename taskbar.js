@@ -1,4 +1,5 @@
 const $ = (id) => document.getElementById(id);
+const compactTokens = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
 
 function valueOrDash(value) {
   return value === null || value === undefined || value === '' ? '-' : value;
@@ -9,15 +10,17 @@ function renderStatus(status) {
   document.body.dataset.theme = status.theme === 'light' ? 'light' : 'dark';
   $('primary-value').textContent = valueOrDash(status.primary);
   $('secondary-value').textContent = valueOrDash(status.secondary);
-  const tokens = Number(String(status.today).replace(/[^0-9.]/g, ''));
-  $('today-value').textContent = status.today === '-' ? '-' : new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(tokens);
+  const antigravity = status.antigravity;
+  $('antigravity-value').textContent = valueOrDash(antigravity?.remaining);
+  $('today-value').textContent = Number.isFinite(status.todayTokens) ? compactTokens.format(status.todayTokens) : '-';
   document.body.dataset.activity = status.activity?.state || 'idle';
   const activity = status.activity?.state === 'error'
     ? (status.activity.text || 'Offline')
     : status.activity?.state === 'working'
       ? (status.activity.text || 'Working')
       : 'Idle';
-  $('taskbar-status').title = `5h: ${status.primary} | Week: ${status.secondary} | Today: ${status.today} | ${activity}`;
+  const quota = antigravity ? `Antigravity: ${antigravity.remaining} · ${antigravity.group} · ${antigravity.name}` : 'Antigravity quota unavailable';
+  $('taskbar-status').title = `Codex 5h: ${status.primary} | Week: ${status.secondary} | Today: ${status.today} | ${activity}\n${quota}`;
   $('taskbar-status').setAttribute('aria-label', $('taskbar-status').title + '. Open Agent Pulse');
 }
 

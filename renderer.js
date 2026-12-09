@@ -18,6 +18,7 @@ const { remainingPercent, levelFor, thresholdFor } = window.codexPulseUsage;
 const dash = '\u2014';
 
 let loading = false;
+let antigravityRefreshId = 0;
 let dragState = null;
 let currentUsage = null;
 let lastSuccessfulSync = null;
@@ -353,7 +354,9 @@ function renderPet(activity) {
   // authoritative pet:expanded event. Do not apply the asynchronous return
   // value here: a stale response can arrive after dragging has collapsed the
   // native window and make the bubble render inside 48x48 bounds.
-  if (!miniDragging) void window.codexPulse.setPetExpanded(visible).catch(() => {});
+  if (document.body.dataset.view === 'mini' && !miniDragging) {
+    void window.codexPulse.setPetExpanded(visible).catch(() => {});
+  }
 }
 
 function hidePetWhileDragging() {
@@ -540,17 +543,53 @@ function renderAntigravity(activity) {
     : new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(activity.lastActivity);
 }
 
-async function refresh() {
+function renderAntigravityQuota(quota) {
+  const messages = {
+    ready: '',
+    empty: 'No subscription limits reported.',
+    missing: 'Install the Antigravity CLI to see quotas.',
+    unavailable: 'Quota unavailable. Check CLI version and sign-in.',
+    paused: 'Quota monitoring paused.',
+  };
+  const status = $('antigravity-quota-status');
+  status.textContent = messages[quota.status];
+  status.hidden = !status.textContent;
+  $('antigravity-quota').replaceChildren(...(quota.limits || []).map((limit) => {
+    const row = document.createElement('div');
+    const name = document.createElement('span');
+    const remaining = document.createElement('strong');
+    row.className = 'antigravity-limit';
+    name.textContent = `${limit.group} · ${limit.name}`;
+    remaining.textContent = limit.remaining;
+    row.append(name, remaining);
+    if (limit.resetAt !== null) {
+      const reset = document.createElement('small');
+      reset.textContent = `Resets ${formatDateTime(limit.resetAt)}`;
+      row.append(reset);
+    }
+    return row;
+  }));
+}
+
+function refreshAntigravity(force) {
+  const requestId = ++antigravityRefreshId;
+  const unavailable = () => ({ status: 'unavailable' });
+  void window.codexPulse.readAntigravity().catch(unavailable).then((activity) => {
+    if (requestId === antigravityRefreshId) renderAntigravity(activity);
+  });
+  void window.codexPulse.readAntigravityQuota(force).catch(unavailable).then((quota) => {
+    if (requestId === antigravityRefreshId) renderAntigravityQuota(quota);
+  });
+}
+
+async function refresh(forceQuota = false) {
+  refreshAntigravity(forceQuota);
   if (loading) return;
   loading = true;
   refreshButton.classList.add('is-loading');
   if (!$('primary-percent').textContent || $('primary-percent').textContent === dash) document.body.classList.add('loading');
-  try {
-    await Promise.all([
-      window.codexPulse.readUsage().then(renderUsage).catch(() => renderUsage({ ok: false })),
-      window.codexPulse.readAntigravity().then(renderAntigravity).catch(() => renderAntigravity({ status: 'unavailable' })),
-    ]);
-  }
+  try { renderUsage(await window.codexPulse.readUsage()); }
+  catch { renderUsage({ ok: false }); }
   finally { loading = false; refreshButton.classList.remove('is-loading'); }
 }
 
@@ -620,7 +659,7 @@ function renderUpdateState(state) {
   else { $('update-status').textContent = 'Agent Pulse is up to date'; updateButton.hidden = true; }
 }
 
-refreshButton.addEventListener('click', refresh);
+refreshButton.addEventListener('click', () => refresh(true));
 retryButton.addEventListener('click', refresh);
 minimizeButton.addEventListener('click', () => window.codexPulse.setView(true));
 themeButton.addEventListener('click', () => saveSetting({ theme: document.body.dataset.theme === 'dark' ? 'light' : 'dark' }));
@@ -641,7 +680,7 @@ $('compact-mode-toggle').addEventListener('change', (event) => saveSetting({ com
 $('start-minimized-toggle').addEventListener('change', (event) => saveSetting({ startMinimized: event.target.checked }));
 $('pause-monitoring-toggle').addEventListener('change', async (event) => {
   await saveSetting({ monitoringPaused: event.target.checked });
-  renderAntigravity(await window.codexPulse.readAntigravity().catch(() => ({ status: 'unavailable' })));
+  refreshAntigravity(false);
 });
 $('per-monitor-toggle').addEventListener('change', (event) => saveSetting({ rememberPerMonitor: event.target.checked }));
 $('retention-select').addEventListener('change', (event) => saveSetting({ historyRetentionDays: Number(event.target.value) }));

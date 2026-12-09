@@ -22,6 +22,8 @@ app.whenReady().then(async () => {
     ipcMain.handle('antigravity:read', () => settings.monitoringPaused
       ? { status: 'paused' }
       : { status: 'ready', today: 2, week: 5, lastActivity: Date.now() });
+    const antigravityLimit = { group: 'Gemini Models', name: 'Weekly Limit Remaining', remaining: '70%', percent: 70, resetAt: Date.now() + 3600000 };
+    ipcMain.handle('antigravity:quota', () => ({ status: 'ready', limits: [antigravityLimit] }));
     win = new BrowserWindow({ width: 420, height: 620, show: false, frame: false, transparent: true, webPreferences: { preload: path.join(root, 'preload.js'), offscreen: true } });
     win.webContents.on('console-message', event => { if (event.level === 'error') errors.push(event.message); });
     await win.loadFile(path.join(root, 'index.html')); await delay(400);
@@ -29,6 +31,7 @@ app.whenReady().then(async () => {
     assert.equal(await run("document.getElementById('primary-percent').textContent"), '72%');
     assert.equal(await run("document.getElementById('antigravity-today').textContent"), '2');
     assert.equal(await run("document.getElementById('antigravity-week').textContent"), '5');
+    assert.equal(await run("document.querySelector('#antigravity-quota strong').textContent"), '70%');
     win.webContents.send('usage:live', { primary: { usedPercent: 40 }, liveDailyUsage: { date: today, tokens: 129000 } }); await delay(220);
     assert.equal(await run("document.getElementById('primary-percent').textContent"), '60%');
     assert.equal(await run("document.getElementById('today-tokens').textContent"), '129K');
@@ -51,9 +54,13 @@ app.whenReady().then(async () => {
     assert.deepEqual(errors, []);
     win.destroy();
     // Exercise the production persistence function with real native Windows windows.
-    win = new BrowserWindow({ width: 196, height: 36, show: true, focusable: false, frame: false, alwaysOnTop: true, transparent: true, backgroundMaterial: 'none', webPreferences: { preload: path.join(root, 'taskbar-preload.js') } });
+    win = new BrowserWindow({ width: 260, height: 36, show: true, focusable: false, frame: false, alwaysOnTop: true, transparent: true, backgroundMaterial: 'none', webPreferences: { preload: path.join(root, 'taskbar-preload.js') } });
     await win.loadFile(path.join(root, 'taskbar.html'));
-    await win.webContents.executeJavaScript("document.body.dataset.theme='dark'; document.getElementById('primary-value').textContent='72%';document.getElementById('secondary-value').textContent='46%';document.getElementById('today-value').textContent='128K';");
+    win.webContents.send('taskbar:status', { theme: 'dark', primary: '72%', secondary: '46%', today: '128.000 tokens', todayTokens: 128000, antigravity: antigravityLimit });
+    await delay(100);
+    assert.equal(await run("document.getElementById('antigravity-value').textContent"), '70%');
+    assert.equal(await run("document.getElementById('primary-value').textContent"), '72%');
+    assert.equal(await run("document.getElementById('today-value').textContent === compactTokens.format(128000)"), true);
     await delay(100); fs.writeFileSync(path.join(out, 'taskbar-dark.png'), (await win.webContents.capturePage()).toPNG());
     const main = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
     const source = main.slice(main.indexOf('function showTaskbarStatus()'), main.indexOf('\nfunction hideTaskbarStatus()'));

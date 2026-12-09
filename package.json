@@ -24,6 +24,7 @@
       "main.js",
       "activity-bridge.js",
       "antigravity-activity.js",
+      "antigravity-quota.js",
       "session-analytics.js",
       "analytics-worker.js",
       "preload.js",

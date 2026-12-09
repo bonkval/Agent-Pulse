@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { autoUpdater } = require('electron-updater');
 const { readAntigravityActivity } = require('./antigravity-activity');
+const { createAntigravityQuotaReader } = require('./antigravity-quota');
 const { CodexActivityBridge } = require('./activity-bridge');
 const { Worker } = require('node:worker_threads');
 
@@ -14,7 +15,7 @@ const MINI_WIDTH = 48;
 const MINI_HEIGHT = 48;
 const PET_WIDTH = 240;
 const PET_HEIGHT = 118;
-const TASKBAR_WIDTH = 196;
+const TASKBAR_WIDTH = 260;
 const TASKBAR_HEIGHT = 36;
 const TASKBAR_SYSTEM_TRAY_RESERVE = 380;
 const LOGO_ANCHOR_X = 22;
@@ -430,8 +431,14 @@ function effectiveTaskbarTheme() {
 }
 
 function updateTaskbarTheme() {
-  if (!latestTaskbarStatus) return;
-  latestTaskbarStatus = { ...latestTaskbarStatus, theme: effectiveTaskbarTheme() };
+  updateTaskbarStatus({ theme: effectiveTaskbarTheme() });
+}
+
+function updateTaskbarStatus(patch) {
+  latestTaskbarStatus = {
+    primary: '-', secondary: '-', today: '-', activity: null, theme: effectiveTaskbarTheme(),
+    ...latestTaskbarStatus, ...patch,
+  };
   if (taskbarWindow && !taskbarWindow.isDestroyed() && !taskbarWindow.webContents.isLoading()) taskbarWindow.webContents.send('taskbar:status', latestTaskbarStatus);
 }
 
@@ -439,12 +446,12 @@ function updateTrayTooltip(data) {
   if (!tray || tray.isDestroyed()) return;
   const primary = data?.primary != null && Number.isFinite(Number(data.primary)) ? `${Math.round(Number(data.primary))}%` : '-';
   const secondary = data?.secondary != null && Number.isFinite(Number(data.secondary)) ? `${Math.round(Number(data.secondary))}%` : '-';
-  const today = data?.todayTokens != null && Number.isFinite(Number(data.todayTokens)) ? `${Math.round(Number(data.todayTokens)).toLocaleString()} tokens` : '-';
+  const todayTokens = data?.todayTokens != null && Number.isFinite(Number(data.todayTokens)) ? Math.round(Number(data.todayTokens)) : null;
+  const today = todayTokens === null ? '-' : `${todayTokens.toLocaleString()} tokens`;
   const active = data?.activity?.state === 'working' ? ` - ${data.activity.text || 'Codex working'}` : '';
   tray.setToolTip(`Agent Pulse - 5-hour ${primary} left - weekly ${secondary} left - today ${today}${active}`);
   if (trayStatusItem) trayStatusItem.label = `5-hour ${primary} · Weekly ${secondary} · Today ${today}`;
-  latestTaskbarStatus = { primary, secondary, today, activity: data?.activity || null, theme: effectiveTaskbarTheme() };
-  if (taskbarWindow && !taskbarWindow.isDestroyed() && !taskbarWindow.webContents.isLoading()) taskbarWindow.webContents.send('taskbar:status', latestTaskbarStatus);
+  updateTaskbarStatus({ primary, secondary, today, todayTokens, activity: data?.activity || null });
 }
 
 function showUsageNotification(data) {
@@ -1120,7 +1127,7 @@ function createTray() {
     trayStatusItem,
     { type: 'separator' },
     { label: 'Show Agent Pulse', click: () => showPopup() },
-    { label: 'Refresh usage', click: () => popup.webContents.send('usage:refresh') },
+    { label: 'Refresh usage', click: () => popup.webContents.send('usage:refresh', true) },
     { label: 'Open settings', click: () => { showPopup(); popup.webContents.send('settings:open'); } },
     { type: 'separator' },
     { label: 'Open Codex', click: () => shell.openExternal('https://chatgpt.com/codex') },
@@ -1158,6 +1165,17 @@ app.whenReady().then(() => {
   handleTrusted('antigravity:read', () => settings.monitoringPaused
     ? { status: 'paused' }
     : readAntigravityActivity(app.getPath('home')));
+  const readAntigravityQuota = createAntigravityQuotaReader(app.getPath('home'));
+  handleTrusted('antigravity:quota', async (_event, force) => {
+    const quota = settings.monitoringPaused ? null : await readAntigravityQuota(force === true);
+    const snapshot = settings.monitoringPaused || !quota ? { status: 'paused' } : quota;
+    let lowest = null;
+    for (const limit of snapshot.limits || []) {
+      if (limit.percent !== null && (!lowest || limit.percent < lowest.percent)) lowest = limit;
+    }
+    updateTaskbarStatus({ antigravity: lowest });
+    return snapshot;
+  });
   handleTrusted('usage:read', () => usageClient.readUsage());
   handleTrusted('app:hide', () => popup.hide());
   handleTrusted('app:show', () => showPopup());
