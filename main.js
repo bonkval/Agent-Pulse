@@ -3,6 +3,7 @@ const { spawn, execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { autoUpdater } = require('electron-updater');
+const { readAntigravityActivity } = require('./antigravity-activity');
 const { CodexActivityBridge } = require('./activity-bridge');
 const { Worker } = require('node:worker_threads');
 
@@ -421,7 +422,7 @@ function legacyTrayTooltip(data) {
   const secondaryValue = data?.secondary === null || data?.secondary === undefined || data?.secondary === '' ? null : Number(data.secondary);
   const primary = Number.isFinite(primaryValue) ? `${Math.round(primaryValue)}%` : '—';
   const secondary = Number.isFinite(secondaryValue) ? `${Math.round(secondaryValue)}%` : '—';
-  tray.setToolTip(`Codex Pulse · 5-hour ${primary} remaining · weekly ${secondary} remaining`);
+  tray.setToolTip(`Agent Pulse · 5-hour ${primary} remaining · weekly ${secondary} remaining`);
 }
 
 function effectiveTaskbarTheme() {
@@ -440,7 +441,7 @@ function updateTrayTooltip(data) {
   const secondary = data?.secondary != null && Number.isFinite(Number(data.secondary)) ? `${Math.round(Number(data.secondary))}%` : '-';
   const today = data?.todayTokens != null && Number.isFinite(Number(data.todayTokens)) ? `${Math.round(Number(data.todayTokens)).toLocaleString()} tokens` : '-';
   const active = data?.activity?.state === 'working' ? ` - ${data.activity.text || 'Codex working'}` : '';
-  tray.setToolTip(`Codex Pulse - 5-hour ${primary} left - weekly ${secondary} left - today ${today}${active}`);
+  tray.setToolTip(`Agent Pulse - 5-hour ${primary} left - weekly ${secondary} left - today ${today}${active}`);
   if (trayStatusItem) trayStatusItem.label = `5-hour ${primary} · Weekly ${secondary} · Today ${today}`;
   latestTaskbarStatus = { primary, secondary, today, activity: data?.activity || null, theme: effectiveTaskbarTheme() };
   if (taskbarWindow && !taskbarWindow.isDestroyed() && !taskbarWindow.webContents.isLoading()) taskbarWindow.webContents.send('taskbar:status', latestTaskbarStatus);
@@ -619,7 +620,7 @@ function runDiagnostics() {
     { label: 'VS Code activity bridge', ok: Boolean(activityBridge && !settings.monitoringPaused), detail: settings.monitoringPaused ? 'Paused' : 'Running' },
   ];
   const report = [
-    'Codex Pulse diagnostics',
+    'Agent Pulse diagnostics',
     `Generated: ${new Date().toISOString()}`,
     `Version: ${app.getVersion()}`,
     `Platform: ${process.platform} ${process.arch}`,
@@ -758,7 +759,7 @@ class CodexUsageClient {
       child.once('spawn', async () => {
         try {
           await this.request('initialize', {
-            clientInfo: { name: 'codex-pulse', title: 'Codex Pulse', version: app.getVersion() },
+            clientInfo: { name: 'codex-pulse', title: 'Agent Pulse', version: app.getVersion() },
             capabilities: { experimentalApi: true },
           });
           this.ready = true;
@@ -1107,7 +1108,7 @@ function createTaskbarStatus() {
 
 function createTray() {
   tray = new Tray(createTrayIcon());
-  tray.setToolTip('Codex Pulse');
+  tray.setToolTip('Agent Pulse');
   tray.on('click', () => {
     if (popup.isVisible()) popup.hide();
     else showPopup();
@@ -1115,10 +1116,10 @@ function createTray() {
   trayStatusItem = { label: '5-hour - · Weekly - · Today -', enabled: false };
   trayTaskbarItem = { label: 'Taskbar-only mode', type: 'checkbox', checked: settings.taskbarMode, click: (item) => commitSettings({ taskbarMode: item.checked }) };
   trayMenu = Menu.buildFromTemplate([
-    { label: 'Codex Pulse status', enabled: false },
+    { label: 'Agent Pulse status', enabled: false },
     trayStatusItem,
     { type: 'separator' },
-    { label: 'Show Codex Pulse', click: () => showPopup() },
+    { label: 'Show Agent Pulse', click: () => showPopup() },
     { label: 'Refresh usage', click: () => popup.webContents.send('usage:refresh') },
     { label: 'Open settings', click: () => { showPopup(); popup.webContents.send('settings:open'); } },
     { type: 'separator' },
@@ -1127,7 +1128,7 @@ function createTray() {
     { label: 'Quiet mode', type: 'checkbox', checked: settings.quietMode, click: (item) => commitSettings({ quietMode: item.checked }) },
     trayTaskbarItem,
     { type: 'separator' },
-    { label: 'Quit Codex Pulse', click: () => { isQuitting = true; app.quit(); } },
+    { label: 'Quit Agent Pulse', click: () => { isQuitting = true; app.quit(); } },
   ]);
   trayStatusItem = trayMenu.items.find((item) => item.label === '5-hour - · Weekly - · Today -');
   trayTaskbarItem = trayMenu.items.find((item) => item.label === 'Taskbar-only mode');
@@ -1154,6 +1155,9 @@ app.whenReady().then(() => {
   createWindow();
   createTray();
   createTaskbarStatus();
+  handleTrusted('antigravity:read', () => settings.monitoringPaused
+    ? { status: 'paused' }
+    : readAntigravityActivity(app.getPath('home')));
   handleTrusted('usage:read', () => usageClient.readUsage());
   handleTrusted('app:hide', () => popup.hide());
   handleTrusted('app:show', () => showPopup());
@@ -1200,7 +1204,7 @@ app.whenReady().then(() => {
   });
   handleTrusted('history:import', async () => {
     const result = await dialog.showOpenDialog(popup, {
-      title: 'Import Codex Pulse history backup',
+      title: 'Import Agent Pulse history backup',
       properties: ['openFile'],
       filters: [{ name: 'JSON backup', extensions: ['json'] }],
     });
@@ -1210,7 +1214,7 @@ app.whenReady().then(() => {
       const importStat = fs.statSync(importPath);
       if (importStat.size > MAX_IMPORTED_HISTORY_BYTES) throw new Error('This history backup is too large to import.');
       const imported = JSON.parse(fs.readFileSync(importPath, 'utf8'));
-      if (!Array.isArray(imported.daily) && !Array.isArray(imported.snapshots)) throw new Error('This file is not a Codex Pulse history backup.');
+      if (!Array.isArray(imported.daily) && !Array.isArray(imported.snapshots)) throw new Error('This file is not an Agent Pulse history backup.');
       if (Array.isArray(imported.daily)) usageHistory.daily = imported.daily.filter((entry) => entry && /^\d{4}-\d{2}-\d{2}$/.test(entry.date) && Number.isFinite(Number(entry.tokens))).map((entry) => ({ date: entry.date, tokens: Math.max(0, Number(entry.tokens)) })).slice(-MAX_IMPORTED_DAILY_ENTRIES);
       if (Array.isArray(imported.snapshots)) usageHistory.snapshots = imported.snapshots.filter((entry) => entry && Number.isFinite(Number(entry.timestamp))).slice(-MAX_IMPORTED_SNAPSHOT_ENTRIES);
       saveHistory();
@@ -1225,8 +1229,8 @@ app.whenReady().then(() => {
       buttons: ['Cancel', 'Clear local history'],
       defaultId: 0,
       cancelId: 0,
-      title: 'Clear Codex Pulse history?',
-      message: 'This removes only Codex Pulse\'s local history. Codex session files will not be changed.',
+      title: 'Clear Agent Pulse history?',
+      message: 'This removes only Agent Pulse\'s local history. Codex session files will not be changed.',
     });
     if (result.response !== 1) return { cleared: false };
     usageHistory = { daily: [], snapshots: [] };

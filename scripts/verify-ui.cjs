@@ -4,7 +4,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const root = path.join(__dirname, '..');
-const out = path.join(root, 'verification');
+const out = process.env.AGENT_PULSE_VERIFICATION_DIR || path.join(root, 'verification');
 fs.mkdirSync(out, { recursive: true });
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 app.on('window-all-closed', () => {});
@@ -19,11 +19,16 @@ app.whenReady().then(async () => {
     ipcMain.handle('settings:update', (_, patch) => (settings = { ...settings, ...patch }));
     for (const name of ['app:check-updates','pet:set-expanded','tray:update','notifications:show']) ipcMain.handle(name, () => null);
     ipcMain.handle('usage:read', () => usage);
+    ipcMain.handle('antigravity:read', () => settings.monitoringPaused
+      ? { status: 'paused' }
+      : { status: 'ready', today: 2, week: 5, lastActivity: Date.now() });
     win = new BrowserWindow({ width: 420, height: 620, show: false, frame: false, transparent: true, webPreferences: { preload: path.join(root, 'preload.js'), offscreen: true } });
     win.webContents.on('console-message', event => { if (event.level === 'error') errors.push(event.message); });
     await win.loadFile(path.join(root, 'index.html')); await delay(400);
     const run = code => win.webContents.executeJavaScript(code);
     assert.equal(await run("document.getElementById('primary-percent').textContent"), '72%');
+    assert.equal(await run("document.getElementById('antigravity-today').textContent"), '2');
+    assert.equal(await run("document.getElementById('antigravity-week').textContent"), '5');
     win.webContents.send('usage:live', { primary: { usedPercent: 40 }, liveDailyUsage: { date: today, tokens: 129000 } }); await delay(220);
     assert.equal(await run("document.getElementById('primary-percent').textContent"), '60%');
     assert.equal(await run("document.getElementById('today-tokens').textContent"), '129K');

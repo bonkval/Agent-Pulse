@@ -524,13 +524,33 @@ function renderLiveUsage(update) {
   window.codexPulse.updateTray({ primary: remainingPercent(currentUsage.primary), secondary: remainingPercent(currentUsage.secondary), todayTokens: today, activity: currentUsage.activity });
 }
 
+function renderAntigravity(activity) {
+  const status = {
+    ready: activity.lastActivity === null ? 'No activity yet' : 'Local activity',
+    partial: 'Some activity unavailable',
+    missing: 'No local data found',
+    unavailable: 'Local data unavailable',
+    paused: 'Monitoring paused',
+  };
+  $('antigravity-status').textContent = status[activity.status];
+  $('antigravity-today').textContent = activity.today?.toLocaleString() ?? dash;
+  $('antigravity-week').textContent = activity.week?.toLocaleString() ?? dash;
+  $('antigravity-last').textContent = activity.lastActivity == null
+    ? dash
+    : new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(activity.lastActivity);
+}
+
 async function refresh() {
   if (loading) return;
   loading = true;
   refreshButton.classList.add('is-loading');
   if (!$('primary-percent').textContent || $('primary-percent').textContent === dash) document.body.classList.add('loading');
-  try { renderUsage(await window.codexPulse.readUsage()); }
-  catch (_) { renderUsage({ ok: false }); }
+  try {
+    await Promise.all([
+      window.codexPulse.readUsage().then(renderUsage).catch(() => renderUsage({ ok: false })),
+      window.codexPulse.readAntigravity().then(renderAntigravity).catch(() => renderAntigravity({ status: 'unavailable' })),
+    ]);
+  }
   finally { loading = false; refreshButton.classList.remove('is-loading'); }
 }
 
@@ -557,7 +577,7 @@ function updateSettingsPanel(next) {
   $('retention-select').value = String(settings.historyRetentionDays);
   for (const input of document.querySelectorAll('.threshold-toggle')) input.checked = (settings[`${input.dataset.window}AlertThresholds`] || []).includes(Number(input.dataset.threshold));
   $('shortcut-input').value = displayShortcut(settings.globalShortcut);
-  $('shortcut-status').textContent = next.globalShortcutError || (settings.globalShortcut ? 'Global shortcut is active while Codex Pulse is running.' : 'Global shortcut is disabled.');
+  $('shortcut-status').textContent = next.globalShortcutError || (settings.globalShortcut ? 'Global shortcut is active while Agent Pulse is running.' : 'Global shortcut is disabled.');
   $('shortcut-status').classList.toggle('is-error', Boolean(next.globalShortcutError));
 }
 
@@ -597,7 +617,7 @@ function renderUpdateState(state) {
   else if (state.status === 'downloaded') { $('update-status').textContent = 'Update ready to install'; updateButton.textContent = 'Restart'; updateButton.hidden = false; updateButton.dataset.action = 'install'; updateButton.title = 'Restart and install the update'; }
   else if (state.status === 'checking') { $('update-status').textContent = 'Checking for updates...'; updateButton.hidden = true; }
   else if (state.status === 'error') { $('update-status').textContent = 'Update check unavailable'; updateButton.textContent = 'Retry'; updateButton.hidden = false; updateButton.dataset.action = 'check'; updateButton.title = 'Retry the update check'; }
-  else { $('update-status').textContent = 'Codex Pulse is up to date'; updateButton.hidden = true; }
+  else { $('update-status').textContent = 'Agent Pulse is up to date'; updateButton.hidden = true; }
 }
 
 refreshButton.addEventListener('click', refresh);
@@ -619,7 +639,10 @@ $('opacity-select').addEventListener('change', (event) => saveSetting({ popupOpa
 $('always-on-top-toggle').addEventListener('change', (event) => saveSetting({ alwaysOnTop: event.target.checked }));
 $('compact-mode-toggle').addEventListener('change', (event) => saveSetting({ compactMode: event.target.checked }));
 $('start-minimized-toggle').addEventListener('change', (event) => saveSetting({ startMinimized: event.target.checked }));
-$('pause-monitoring-toggle').addEventListener('change', (event) => saveSetting({ monitoringPaused: event.target.checked }));
+$('pause-monitoring-toggle').addEventListener('change', async (event) => {
+  await saveSetting({ monitoringPaused: event.target.checked });
+  renderAntigravity(await window.codexPulse.readAntigravity().catch(() => ({ status: 'unavailable' })));
+});
 $('per-monitor-toggle').addEventListener('change', (event) => saveSetting({ rememberPerMonitor: event.target.checked }));
 $('retention-select').addEventListener('change', (event) => saveSetting({ historyRetentionDays: Number(event.target.value) }));
 document.querySelectorAll('.threshold-toggle').forEach((input) => input.addEventListener('change', () => {
@@ -743,7 +766,7 @@ window.addEventListener('blur', () => {
   miniView.classList.remove('is-dragging');
   finishMiniDragging();
 });
-window.codexPulse.onViewChange((view) => { document.body.dataset.view = view; minimizeButton.setAttribute('aria-label', view === 'mini' ? 'Restore the full Codex Pulse window' : 'Minimize to floating logo'); minimizeButton.setAttribute('title', view === 'mini' ? 'Restore the full Codex Pulse window' : 'Minimize to a floating logo'); });
+window.codexPulse.onViewChange((view) => { document.body.dataset.view = view; minimizeButton.setAttribute('aria-label', view === 'mini' ? 'Restore the full Agent Pulse window' : 'Minimize to floating logo'); minimizeButton.setAttribute('title', view === 'mini' ? 'Restore the full Agent Pulse window' : 'Minimize to a floating logo'); });
 
 (async () => { updateSettingsPanel(await window.codexPulse.getSettings()); renderUpdateState({ status: 'checking' }); void window.codexPulse.checkForUpdates().catch(() => {}); await refresh(); })();
 setInterval(refreshResetLabels, 60 * 1000);

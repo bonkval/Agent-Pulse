@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('codexPulse', {
+  readAntigravity: () => ipcRenderer.invoke('antigravity:read'),
   readUsage: () => ipcRenderer.invoke('usage:read'),
   hide: () => ipcRenderer.invoke('app:hide'),
   show: () => ipcRenderer.invoke('app:show'),

@@ -18,7 +18,7 @@ function renderStatus(status) {
       ? (status.activity.text || 'Working')
       : 'Idle';
   $('taskbar-status').title = `5h: ${status.primary} | Week: ${status.secondary} | Today: ${status.today} | ${activity}`;
-  $('taskbar-status').setAttribute('aria-label', $('taskbar-status').title + '. Open Codex Pulse');
+  $('taskbar-status').setAttribute('aria-label', $('taskbar-status').title + '. Open Agent Pulse');
 }
 
 $('taskbar-status').addEventListener('click', () => window.codexPulseTaskbar.show());

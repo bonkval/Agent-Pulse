@@ -1,12 +1,12 @@
-# Codex Pulse
+# Agent Pulse
 
-Codex Pulse is a lightweight Windows companion for Codex. It stays near your tray and shows your remaining 5-hour and weekly usage, live token activity, and what Codex is currently doing in VS Code.
+Agent Pulse is a Windows tray companion for Codex and Google Antigravity. It shows Codex quota and token usage alongside local Antigravity conversation activity.
 
 **Current version: 1.5.9**
 
-> **[Download the latest Codex Pulse installer](https://github.com/bonkval/Codex-Pulse/releases/latest/download/Codex-Pulse-Setup.exe)**
+> **[Download the latest released installer](https://github.com/bonkval/Agent-Pulse/releases/latest/download/Codex-Pulse-Setup.exe)**
 >
-> If the direct download is unavailable, use the [latest GitHub release](https://github.com/bonkval/Codex-Pulse/releases/latest).
+> If the direct download is unavailable, use the [latest GitHub release](https://github.com/bonkval/Agent-Pulse/releases/latest).
 ## 1.5.9 changes
 
 - Removes the taskbar background and outline, centers text and separators, and uses Bahnschrift numerals.
@@ -40,12 +40,18 @@ Validation: `npm test` and `npm run verify:ui` (Windows desktop required). UI sn
 
 ## Install and run
 
-1. Download the **[Codex Pulse installer](https://github.com/bonkval/Codex-Pulse/releases/latest/download/Codex-Pulse-Setup.exe)**.
+1. Download the **[Agent Pulse installer](https://github.com/bonkval/Agent-Pulse/releases/latest/download/Codex-Pulse-Setup.exe)**.
 2. Double-click `Codex-Pulse-Setup.exe` and follow the installer steps.
 3. Leave **Create a desktop shortcut** checked if you want a shortcut on your desktop.
-4. Open Codex Pulse from the desktop shortcut or the Start Menu.
+4. Open Agent Pulse from the desktop shortcut or the Start Menu.
 
-Codex Pulse runs as a normal Windows app. No PowerShell, terminal, Node.js, or VS Code setup is required for installed users. Make sure Codex is signed in and active in VS Code so live session data is available.
+Agent Pulse runs as a normal Windows app. No PowerShell, terminal, Node.js, or VS Code setup is required for installed users. Make sure Codex is signed in and active in VS Code so live session data is available.
+
+## Antigravity activity
+
+The dashboard shows unique Antigravity conversations updated today and over the last seven calendar days, plus the most recent activity timestamp. It automatically checks the local Antigravity desktop, IDE, and CLI data directories under `%USERPROFILE%\.gemini`. It uses conversation summary timestamps when available and file modification times for legacy stores. Antigravity plan quotas are available in Antigravity's Models settings.
+
+To try Antigravity tracking from this checkout, run `npm ci` and `npm start`.
 
 ## What the app does
 
@@ -76,12 +82,12 @@ Codex Pulse runs as a normal Windows app. No PowerShell, terminal, Node.js, or V
 
 ## Privacy
 
-Codex Pulse does not ask for or store API keys. It uses the existing local Codex login and reads local session records from `%USERPROFILE%\.codex\sessions`. Session data is processed locally and is not uploaded by Codex Pulse.
+Agent Pulse does not ask for or store API keys. It uses the existing local Codex login and reads local session records from `%USERPROFILE%\.codex\sessions`. Agent Pulse reads only conversation IDs and timestamps for Antigravity tracking. Session data is processed locally.
 
 ## Latest release files
 
 For the v1.5.9 GitHub release, the installer is the only file users need for a normal installation. The other files support automatic updates and are optional for first-time users.
 
-- `Codex-Pulse-Setup.exe` — the only required download; use this to install Codex Pulse.
+- `Codex-Pulse-Setup.exe` — the only required download; use this to install Agent Pulse.
 - `Codex-Pulse-Setup.exe.blockmap` — optional; helps the automatic updater download updates efficiently.
 - `latest.yml` — optional for installation; lets the app find and install updates automatically.
