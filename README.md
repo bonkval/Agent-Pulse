@@ -1,12 +1,20 @@
 # Agent Pulse
 
-Agent Pulse is a Windows tray companion for Codex and Google Antigravity. It shows Codex quota and token usage alongside local Antigravity conversation activity.
+Agent Pulse is a Windows tray companion for Codex and Google Antigravity. It shows Codex quota and token usage alongside Antigravity quota and local conversation activity.
 
-**Current version: 1.5.9**
+**Current version: 1.6.0**
 
 > **[Download the latest released installer](https://github.com/bonkval/Agent-Pulse/releases/latest/download/Codex-Pulse-Setup.exe)**
 >
 > If the direct download is unavailable, use the [latest GitHub release](https://github.com/bonkval/Agent-Pulse/releases/latest).
+
+## 1.6.0 changes
+
+- Renames the dashboard and GitHub project to Agent Pulse.
+- Adds Antigravity conversation activity and live quota by model group, including reset times.
+- Shows the lowest remaining Antigravity quota alongside Codex usage in taskbar mode.
+- Keeps Codex refresh responsive during Antigravity requests and fixes localized taskbar token formatting.
+
 ## 1.5.9 changes
 
 - Removes the taskbar background and outline, centers text and separators, and uses Bahnschrift numerals.
@@ -88,7 +96,7 @@ Agent Pulse does not ask for or store API keys. It uses the existing local Codex
 
 ## Latest release files
 
-For the v1.5.9 GitHub release, the installer is the only file users need for a normal installation. The other files support automatic updates and are optional for first-time users.
+The installer is the only file users need for a normal installation. The other files support automatic updates and are optional for first-time users.
 
 - `Codex-Pulse-Setup.exe` — the only required download; use this to install Agent Pulse.
 - `Codex-Pulse-Setup.exe.blockmap` — optional; helps the automatic updater download updates efficiently.

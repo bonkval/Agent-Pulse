@@ -5,8 +5,10 @@ const os = require('node:os');
 const path = require('node:path');
 const { scanSessionAnalytics } = require('../session-analytics');
 
-test('scans local session metadata without retaining message content', () => {
+test('scans local session metadata without retaining message content', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-09-12T00:00:00.000Z') });
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'codex-pulse-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const day = path.join(root, '2026', '09', '11');
   fs.mkdirSync(day, { recursive: true });
   const file = path.join(day, 'rollout-analytics.jsonl');
@@ -24,5 +26,4 @@ test('scans local session metadata without retaining message content', () => {
   assert.equal(result.sessions[0].status, 'Complete');
   assert.equal(result.projects[0].totalTokens, 150);
   assert.equal(result.sessions[0].prompt, undefined);
-  fs.rmSync(root, { recursive: true, force: true });
 });
